@@ -7,6 +7,16 @@ concurrency:
   group: pixelos-components-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Exercise backup, transfer failure and rollback on simulated storage
+        shell: powershell
+        run: ./tests/installer.ps1
   components:
     strategy:
       fail-fast: false
@@ -26,6 +36,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends clang python3-pyelftools
       - name: Compile PixelOS BPF objects for the 4.14 target and check loader records
         run: bash ci/build.sh "${{ matrix.branch }}"
+      - name: Verify 17.0 metadata integration and reject unrelated changes
+        if: matrix.branch == '17.0'
+        run: /usr/bin/python3 tools/network_metadata.py artifacts/netd.o
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: RMX2121CN-${{ matrix.branch }}-components-${{ github.run_number }}

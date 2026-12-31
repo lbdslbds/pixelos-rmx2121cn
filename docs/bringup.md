@@ -1,5 +1,7 @@
 # RMX2121CN 首轮移植记录
 
+以下为首轮实验的历史记录。后续策略编译、网络集成和打包结果见 [ALPHA1](alpha1.md)。
+
 ## 构建范围
 
 [双分支构建记录](https://github.com/lbdslbds/pixelos-rmx2121cn/actions/runs/53002763351) 的两个作业各产生五个 BPF 对象和一个 ARM64 检测工具。已下载并复核 SHA-256、ELF 架构和解释器。ARM64 程序预期使用 `/system/bin/linker64`，尚未在手机运行。
