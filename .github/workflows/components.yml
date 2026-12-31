@@ -8,6 +8,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   components:
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: ["17.0", "17-qpr2"]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -21,10 +25,10 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends clang python3-pyelftools
       - name: Compile PixelOS BPF objects for the 4.14 target and check loader records
-        run: bash ci/build.sh
+        run: bash ci/build.sh "${{ matrix.branch }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: RMX2121CN-17-components-${{ github.run_number }}
+          name: RMX2121CN-${{ matrix.branch }}-components-${{ github.run_number }}
           path: artifacts/
           if-no-files-found: error
           retention-days: 7

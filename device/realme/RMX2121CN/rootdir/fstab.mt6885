@@ -1,0 +1,9 @@
+# Mounts used by the new system target. Retain v1 encryption, no automatic formatting.
+system     /system      ext4   ro  wait,logical,first_stage_mount,avb
+system_ext /system_ext  ext4   ro  wait,logical,first_stage_mount,avb
+product    /product     ext4   ro  wait,logical,first_stage_mount,avb
+vendor     /vendor      erofs  ro  wait,logical,first_stage_mount,avb
+odm        /odm         erofs  ro  wait,logical,first_stage_mount,avb
+/dev/block/by-name/md_udc   /metadata  ext4  noatime,nosuid,nodev,discard  wait,check,first_stage_mount
+/dev/block/by-name/cache    /cache     ext4  noatime,nosuid,nodev,noauto_da_alloc,async_discard  wait,check
+/dev/block/by-name/userdata /data      f2fs  noatime,nosuid,nodev,discard,noflush_merge,fsync_mode=nobarrier,reserve_root=134217,resgid=1065,inlinecrypt  wait,check,quota,latemount,reservedsize=128m,checkpoint=fs,fileencryption=aes-256-xts:aes-256-cts:v1

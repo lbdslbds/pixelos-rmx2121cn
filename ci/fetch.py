@@ -2,12 +2,13 @@
 import concurrent.futures
 import json
 import pathlib
+import sys
 import subprocess
 import time
 import xml.etree.ElementTree as ET
 
 root = pathlib.Path(__file__).resolve().parents[1]
-lock = json.loads((root / "sources.json").read_text())
+lock = json.loads((root / sys.argv[1]).read_text())
 
 
 def fetch(entry):

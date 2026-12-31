@@ -1,0 +1,11 @@
+{
+  "branch": "seventeen",
+  "cutoff_utc": "2026-11-14T02:59:00Z",
+  "projects": {
+    "manifest": ["android_manifest", "29f6010bcd2bd4742502ea7ccee763c64f02a3c1"],
+    "bionic": ["android_bionic", "5d705964bdc742639dd256871119209f1c65d688"],
+    "system/core": ["android_system_core", "a2eb9b585295d0186a1df81f83feed6ab4b43b67"],
+    "packages/modules/Connectivity": ["android_packages_modules_Connectivity", "12221cef10c09c64c8af109a5361e65b13c4c794"],
+    "build/soong": ["android_build_soong", "aab938fb55b676d1f35408f5c3fd419384e05cdd"]
+  }
+}

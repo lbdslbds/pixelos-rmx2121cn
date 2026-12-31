@@ -1,0 +1,26 @@
+# The vendor image reports product launch API 29, board API 30 and VNDK 31.
+PRODUCT_SHIPPING_API_LEVEL := 29
+PRODUCT_EXTRA_VNDK_VERSIONS += 31
+PRODUCT_USE_DYNAMIC_PARTITIONS := true
+PRODUCT_BUILD_SUPER_PARTITION := true
+PRODUCT_BUILD_VENDOR_IMAGE := false
+PRODUCT_BUILD_ODM_IMAGE := false
+PRODUCT_BUILD_RECOVERY_IMAGE := false
+PRODUCT_BUILD_USERDATA_IMAGE := false
+PRODUCT_BUILD_CACHE_IMAGE := false
+
+TARGET_SCREEN_WIDTH := 1080
+TARGET_SCREEN_HEIGHT := 2400
+PRODUCT_AAPT_CONFIG := normal
+PRODUCT_AAPT_PREF_CONFIG := xxhdpi
+PRODUCT_PRODUCT_PROPERTIES += ro.sf.lcd_density=480
+TARGET_FACE_UNLOCK_SUPPORTED := false
+TARGET_CALL_RECORDING_SUPPORTED := false
+
+# Separate legacy boot v2 ramdisk. Both names are used by the original platform.
+PRODUCT_PACKAGES += init_first_stage ramdisk-build.prop
+PRODUCT_COPY_FILES += \
+    device/realme/RMX2121CN/rootdir/fstab.mt6885:$(TARGET_COPY_OUT_RAMDISK)/fstab.mt6885 \
+    device/realme/RMX2121CN/rootdir/fstab.mt6885:$(TARGET_COPY_OUT_RAMDISK)/fstab.mt6889
+
+PRODUCT_SOONG_NAMESPACES += device/realme/RMX2121CN
