@@ -22,6 +22,8 @@ check:
 	@test "$(BOARD_MAIN_SIZE)" = 8386510848
 	@test "$(PRODUCT_EXTRA_VNDK_VERSIONS)" = 31
 	@test "$(TARGET_ARCH):$(TARGET_2ND_ARCH)" = arm64:arm
+	@grep -q '"$(TARGET_CPU_VARIANT_RUNTIME)"' sources/build/soong/cc/config/arm64_device.go
+	@grep -q '"$(TARGET_2ND_CPU_VARIANT_RUNTIME)"' sources/build/soong/cc/config/arm_device.go
 	@test "$(words $(inherited))" = 4
 	@for p in $(inherited); do test -s "$$p" || test -s "sources/$$p" || exit 1; done
 	@for p in $(BOARD_MAIN_PARTITION_LIST); do grep -q "^$$p " $(TARGET_RECOVERY_FSTAB) || exit 1; done

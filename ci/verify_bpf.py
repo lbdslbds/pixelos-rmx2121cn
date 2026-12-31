@@ -1,4 +1,5 @@
 """Check Android loader policy records and executable BPF sections, offline."""
+import hashlib
 import json
 import struct
 import sys
@@ -17,6 +18,7 @@ def check(file, branch):
         if not elf.get_section_by_name(".BTF"):
             raise ValueError(f"No BTF metadata: {file}")
         records = {}
+        offsets = {}
         maps = set()
         for sym in elf.get_section_by_name(".symtab").iter_symbols():
             if not isinstance(sym["st_shndx"], int) or not sym.name.endswith("_def"):
@@ -32,6 +34,7 @@ def check(file, branch):
                 raise ValueError(f"Unexpected record size for {sym.name}")
             lo, hi, api, end = struct.unpack_from("<II4xii", sec.data(), sym["st_value"] + 16)
             records[sym.name] = (lo, hi, api, end)
+            offsets[sym.name] = sym["st_value"]
         if file.name == "test.o":
             # The platform test file declares five maps and no program.
             expected = {"tether_downstream6_map_def", "tether2_downstream6_map_def",
@@ -48,6 +51,20 @@ def check(file, branch):
                 fn = elf.get_section_by_name(".symtab").get_symbol_by_name(key[:-4])
                 if not fn or not fn[0]["st_size"] or not elf.get_section(fn[0]["st_shndx"])["sh_flags"] & 4:
                     raise ValueError(f"Missing executable code for {key}")
+            if branch == "17.0":
+                # Official PixelOS nemo 20261114 netd.o. Revert only the two
+                # expected upper bounds in memory and compare the entire table.
+                maps_data = elf.get_section_by_name(".android_maps").data()
+                programs = bytearray(elf.get_section_by_name(".android_progs").data())
+                for direction in ("ingress", "egress"):
+                    off = offsets[direction + "_stats_4_9_t_def"] + 32
+                    struct.pack_into("<i", programs, off, 3500)
+                if hashlib.sha256(maps_data).hexdigest() != (
+                        "364f5a66afa62f199308c34c493117e5b5be7b59d7d33091c50f25b5c21dd7da"):
+                    raise ValueError("Map metadata differs from the official 17.0 base")
+                if hashlib.sha256(programs).hexdigest() != (
+                        "e1a912b6fbd4055ea4b227b0f4d988a8e50306d2e569a419c5b3ad85d44d4a7d"):
+                    raise ValueError("Unexpected extra changes to 17.0 program metadata")
         matrix = {}
         for level in (3700, 3710, 3720):
             active = sorted(k for k, (lo, hi, api, end) in records.items()
