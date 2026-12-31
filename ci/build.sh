@@ -18,7 +18,7 @@ git -C "$src" apply "$root/patches/$patch"
 git -C "$src" diff --check
 ndk="$(find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
 cxx="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android31-clang++"
-"$cxx" -std=c++17 -O2 -Wall -Wextra -Werror -fno-exceptions -fno-rtti -nostdlib++ \
+"$cxx" -std=c++17 -O2 -Wall -Wextra -Werror -fno-exceptions -fno-rtti -static-libstdc++ \
     -I "$src/bpf/headers/include" ci/kernel_check.cpp -o artifacts/rmx2121-kernel-check
 readelf -h artifacts/rmx2121-kernel-check | grep AArch64
 readelf -l artifacts/rmx2121-kernel-check | grep /system/bin/linker64
