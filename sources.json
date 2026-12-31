@@ -1,0 +1,15 @@
+{
+  "branch": "seventeen-qpr2",
+  "projects": {
+    "manifest": ["android_manifest", "eb4fa29ea7518130d7591f9400119513be5c5b65"],
+    "bionic": ["android_bionic", "fbb5135a0fbcadb22e23b215cc6d99c1f71309d0"],
+    "system/core": ["android_system_core", "80305f011094c4cabf2e5a2df699b7089fad5bc2"],
+    "packages/modules/Connectivity": ["android_packages_modules_Connectivity", "4673f3f3645b47021160ad399538ab61f1312958"],
+    "build/soong": ["android_build_soong", "e002796394b488fc1e1f11b1de113a7aa12aa301"],
+    "build/make": ["android_build", "5ee268ebc22c643b28b47791c5afbbe63e90e325"],
+    "vendor/lineage": ["android_vendor_lineage", "10821bf91e51b4d6e84d5e951efdc48d5e036d32"],
+    "vendor/custom": ["android_vendor_custom", "3ce78f453fe465546e343a7f101fa35289edb98d"],
+    "system/vold": ["android_system_vold", "3fca65869f37cde63883fba0b91fd4ec6b089023"],
+    "system/sepolicy": ["android_system_sepolicy", "634da0e93a7261cb59de0250a8851aaf2f89c05e"]
+  }
+}

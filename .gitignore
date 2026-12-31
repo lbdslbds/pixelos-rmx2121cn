@@ -1,0 +1,26 @@
+# Local inputs, build products and private tool state
+/out/
+/sources/
+/artifacts/
+/vendor/
+/inputs/
+*.img
+*.img.*
+*.dtb
+*.dtbo
+Image*
+*.bin
+*.zip
+*.pem
+*.pk8
+*.jks
+*.key
+*.p12
+*.log
+*.o
+*.apk
+*.apex
+*.so
+.env*
+__pycache__/
+*.pyc

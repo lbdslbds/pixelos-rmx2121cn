@@ -1,0 +1,146 @@
+--- a/bpf/headers/include/bpf/KernelUtils.h
++++ b/bpf/headers/include/bpf/KernelUtils.h
+@@ -43,6 +43,20 @@
+ }
+ 
+ static const unsigned kernelVer = uncachedKernelVersion();
++
++// Only this board's tested kernel has the MTK backports used by this port.
++// Read the real uname string as well as the loader's version.
++static inline bool isRmx2121LegacyKernel() {
++    static const bool match = [] {
++        char device[PROP_VALUE_MAX] = {};
++        struct utsname u = {};
++        return kernelVer == KVER(4, 14, 186) && uname(&u) == 0 &&
++               !strcmp(u.release, "4.14.186+") &&
++               __system_property_get("ro.product.device", device) > 0 &&
++               !strcmp(device, "RMX2121CN");
++    }();
++    return match;
++}
+ 
+ static inline unsigned __unused kernelVersion() {
+     return kernelVer;
+@@ -87,7 +101,7 @@
+ 
+ static inline bool isAtLeastKernelVersion(unsigned major, unsigned minor, unsigned sub = 0) {
+     unsigned k = KVER(major, minor, sub);
+-    if (k <= minSupportedKernelVer) return true;
++    if (k <= minSupportedKernelVer && !isRmx2121LegacyKernel()) return true;
+     return kernelVer >= k;
+ }
+ 
+--- a/bpf/loader/NetBpfLoad.cpp
++++ b/bpf/loader/NetBpfLoad.cpp
+@@ -769,27 +769,27 @@
+ 
+     // V bumps the kernel requirement up to 4.19
+     // see also: //system/netd/tests/kernel_test.cpp TestKernel419
+-    if (isAtLeastV && !isAtLeastKernelVersion(4, 19)) {
++    if (isAtLeastV && !isAtLeastKernelVersion(4, 19) && !isRmx2121LegacyKernel()) {
+         ALOGE("Android V requires kernel 4.19.");
+         return 5;
+     }
+ 
+     // 25Q2 bumps the kernel requirement up to 5.4
+     // see also: //system/netd/tests/kernel_test.cpp TestKernel54
+-    if (isAtLeast25Q2 && !isAtLeastKernelVersion(5, 4)) {
++    if (isAtLeast25Q2 && !isAtLeastKernelVersion(5, 4) && !isRmx2121LegacyKernel()) {
+         ALOGE("Android 25Q2 requires kernel 5.4.");
+         return 6;
+     }
+ 
+     // 25Q4 bumps the kernel requirement up to 5.10
+     // see also: //system/netd/tests/kernel_test.cpp TestKernel510
+-    if (isAtLeast25Q4 && !isAtLeastKernelVersion(5, 10)) {
++    if (isAtLeast25Q4 && !isAtLeastKernelVersion(5, 10) && !isRmx2121LegacyKernel()) {
+         ALOGE("Android 25Q4 requires kernel 5.10.");
+         return 7;
+     }
+ 
+     // 26Q3 bumps the kernel requirement up to 5.15
+-    if (isAtLeast26Q3 && !isAtLeastKernelVersion(5, 15)) {
++    if (isAtLeast26Q3 && !isAtLeastKernelVersion(5, 15) && !isRmx2121LegacyKernel()) {
+         ALOGE("Android 26Q3 requires kernel 5.15.");
+         return 7;
+     }
+--- a/bpf/netd/BpfHandler.cpp
++++ b/bpf/netd/BpfHandler.cpp
+@@ -131,12 +131,12 @@
+     }
+ 
+     // V bumps the kernel requirement up to 4.19
+-    if (isAtLeastV && !isAtLeastKernelVersion(4, 19)) {
++    if (isAtLeastV && !isAtLeastKernelVersion(4, 19) && !bpf::isRmx2121LegacyKernel()) {
+         return Error() << "V+ platform with kernel version < 4.19.0 is unsupported";
+     }
+ 
+     // 25Q2 bumps the kernel requirement up to 5.4
+-    if (isAtLeast25Q2 && !isAtLeastKernelVersion(5, 4)) {
++    if (isAtLeast25Q2 && !isAtLeastKernelVersion(5, 4) && !bpf::isRmx2121LegacyKernel()) {
+         return Error() << "25Q2+ platform with kernel version < 5.4.0 is unsupported";
+     }
+ 
+@@ -192,7 +192,8 @@
+         }
+     }
+ 
+-    if (isAtLeast26Q4 || (isAtLeast26Q2 && isAtLeastKernelVersion(6, 1))) {
++    if (!bpf::isRmx2121LegacyKernel() &&
++        (isAtLeast26Q4 || (isAtLeast26Q2 && isAtLeastKernelVersion(6, 1)))) {
+         RETURN_IF_NOT_OK(attachProgramToCgroup(CGROUP_SOCKOPS_PROG_PATH,
+                                     cg_fd, BPF_CGROUP_SOCK_OPS));
+     }
+@@ -234,7 +235,8 @@
+         }
+     }
+ 
+-    if (isAtLeast26Q4 || (isAtLeast26Q2 && isAtLeastKernelVersion(6, 1))) {
++    if (!bpf::isRmx2121LegacyKernel() &&
++        (isAtLeast26Q4 || (isAtLeast26Q2 && isAtLeastKernelVersion(6, 1)))) {
+         if (queryProgram(cg_fd, BPF_CGROUP_SOCK_OPS) <= 0) abort();
+     }
+ 
+--- a/bpf/progs/netd.c
++++ b/bpf/progs/netd.c
+@@ -1135,7 +1135,7 @@
+ }
+ 
+ // Android T 4.9 & T/U 4.14
+-DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 4_9, 4_19, T, V)
++DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 4_9, 4_19, T, 27Q2)
+ (struct __sk_buff* skb) {
+     return bpf_traffic_account(skb, INGRESS, KVER_4_9, API(T));
+ }
+@@ -1185,7 +1185,7 @@
+ }
+ 
+ // Android T 4.9 & T/U 4.14
+-DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 4_9, 4_19, T, V)
++DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 4_9, 4_19, T, 27Q2)
+ (struct __sk_buff* skb) {
+     return bpf_traffic_account(skb, EGRESS, KVER_4_9, API(T));
+ }
+--- a/service/src/com/android/server/ConnectivityService.java
++++ b/service/src/com/android/server/ConnectivityService.java
+@@ -2376,7 +2376,10 @@
+                 ? mDeps.makeMultiProxyTracker(mContext, mHandler)
+                 : mDeps.makeProxyTracker(mContext, mHandler);
+ 
+-        if (mDeps.isAtLeast26Q2()) {
++        // No BPF ring buffers on the RMX2121CN 4.14 kernel.
++        final boolean legacyRmx2121 = "RMX2121CN".equals(Build.DEVICE)
++                && "4.14.186+".equals(Os.uname().release);
++        if (mDeps.isAtLeast26Q2() && !legacyRmx2121) {
+             mLocalNetEventListener = mDeps.getLocalNetEventListener(
+                     mContext.getPackageManager(),
+                     mContext.getSystemService(AppOpsManager.class),
+@@ -2417,7 +2420,7 @@
+             mDefaultNetworkRematchMetrics = null;
+         }
+ 
+-        if (mDeps.isAtLeastC() && mBpfNetMaps.isL4sSupported()) {
++        if (!legacyRmx2121 && mDeps.isAtLeastC() && mBpfNetMaps.isL4sSupported()) {
+             mTcpMetricsLogger = mDeps.makeTcpMetricsLogger(mHandler);
+         } else {
+             mTcpMetricsLogger = null;
