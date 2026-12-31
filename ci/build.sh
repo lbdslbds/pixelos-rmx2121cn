@@ -37,7 +37,7 @@ for name in netd clatd offload dscpPolicy test; do
     "$compiler" "${flags[@]}" "$src/bpf/progs/$name.c" -o "$object"
     objects+=("$object")
 done
-/usr/bin/python3 ../ci/verify_bpf.py "${objects[@]}" | tee ../artifacts/selection.json
+/usr/bin/python3 ../ci/verify_bpf.py "${1:-17-qpr2}" "${objects[@]}" | tee ../artifacts/selection.json
 cp "../$lock" ../artifacts/
 cd ../artifacts
 sha256sum *.o rmx2121-kernel-check > SHA256SUMS

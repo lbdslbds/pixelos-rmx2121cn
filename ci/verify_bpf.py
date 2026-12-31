@@ -7,7 +7,9 @@ from pathlib import Path
 from elftools.elf.elffile import ELFFile
 
 
-def check(file):
+def check(file, branch):
+    # 17.0 stores the map key/value/entry sizes inline. QPR2 changed its ABI.
+    map_bytes = {"17.0": 192, "17-qpr2": 180}[branch]
     with file.open("rb") as stream:
         elf = ELFFile(stream)
         if elf.header.e_machine != "EM_BPF" or not elf.little_endian:
@@ -21,7 +23,7 @@ def check(file):
                 continue
             sec = elf.get_section(sym["st_shndx"])
             if sec.name == ".android_maps":
-                if sym["st_size"] != 180:
+                if sym["st_size"] != map_bytes:
                     raise ValueError(f"Unexpected map size for {sym.name}")
                 maps.add(sym.name)
             if sec.name != ".android_progs":
@@ -56,8 +58,10 @@ def check(file):
                     if chosen != [direction + "_stats_4_9_t_def"]:
                         raise ValueError(f"Ambiguous program selection: {chosen}")
             matrix[level] = active
-        return {"maps": len(maps), "records": len(records), "selected_on_4.14.186": matrix}
+        return {"map_record_bytes": map_bytes, "maps": len(maps),
+                "records": len(records), "selected_on_4.14.186": matrix}
 
 
 if __name__ == "__main__":
-    print(json.dumps({Path(name).name: check(Path(name)) for name in sys.argv[1:]}, indent=2))
+    print(json.dumps({Path(name).name: check(Path(name), sys.argv[1])
+                      for name in sys.argv[2:]}, indent=2))
