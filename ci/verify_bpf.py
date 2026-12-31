@@ -15,17 +15,28 @@ def check(file):
         if not elf.get_section_by_name(".BTF"):
             raise ValueError(f"No BTF metadata: {file}")
         records = {}
+        maps = set()
         for sym in elf.get_section_by_name(".symtab").iter_symbols():
             if not isinstance(sym["st_shndx"], int) or not sym.name.endswith("_def"):
                 continue
             sec = elf.get_section(sym["st_shndx"])
+            if sec.name == ".android_maps":
+                if sym["st_size"] != 180:
+                    raise ValueError(f"Unexpected map size for {sym.name}")
+                maps.add(sym.name)
             if sec.name != ".android_progs":
                 continue
             if sym["st_size"] != 180:
                 raise ValueError(f"Unexpected record size for {sym.name}")
             lo, hi, api, end = struct.unpack_from("<II4xii", sec.data(), sym["st_value"] + 16)
             records[sym.name] = (lo, hi, api, end)
-        if not records:
+        if file.name == "test.o":
+            # The platform test file declares five maps and no program.
+            expected = {"tether_downstream6_map_def", "tether2_downstream6_map_def",
+                        "tether3_downstream6_map_def", "kernel_stats_map_def", "bitmap_def"}
+            if maps != expected or records:
+                raise ValueError(f"Unexpected test declarations: {maps}, {records}")
+        elif not records:
             raise ValueError(f"No Android BPF programs in {file}")
         if file.name == "netd.o":
             for direction in ("ingress", "egress"):
@@ -45,7 +56,7 @@ def check(file):
                     if chosen != [direction + "_stats_4_9_t_def"]:
                         raise ValueError(f"Ambiguous program selection: {chosen}")
             matrix[level] = active
-        return {"records": len(records), "selected_on_4.14.186": matrix}
+        return {"maps": len(maps), "records": len(records), "selected_on_4.14.186": matrix}
 
 
 if __name__ == "__main__":
